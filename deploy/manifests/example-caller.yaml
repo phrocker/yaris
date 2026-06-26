@@ -1,0 +1,41 @@
+# Example application Deployment, showing the two things a caller needs.
+#
+# Not applied by kustomization.yaml -- this is a reference for wiring your own
+# workload, not something to deploy as-is.
+#
+# 1. The labels the worker's NetworkPolicy admits. Without them the connection
+#    is dropped, and a NetworkPolicy denial presents as a timeout rather than a
+#    refusal, so the symptom does not point at the cause. Either label your app
+#    as below, or edit the ingress podSelector in networkpolicy.yaml to match
+#    the labels your app already carries.
+#
+# 2. YARIS_WORKER_URL, pointing at the worker Service.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yaris-app
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: yaris-app
+  template:
+    metadata:
+      labels:
+        # Must match the ingress podSelector in networkpolicy.yaml.
+        app.kubernetes.io/name: yaris-app
+    spec:
+      containers:
+        - name: app
+          image: your-application:latest
+          env:
+            # Service name from service.yaml. Same namespace, so the short name
+            # resolves; use the FQDN across namespaces:
+            #   http://yaris-worker.<namespace>.svc.cluster.local
+            - name: YARIS_WORKER_URL
+              value: http://yaris-worker
+            # Uncomment if the worker sets YARIS_AUTH_TOKEN. The value must
+            # match the worker's.
+            # - name: YARIS_AUTH_TOKEN
+            #   valueFrom:
+            #     secretKeyRef: {name: yaris-worker-auth, key: token}

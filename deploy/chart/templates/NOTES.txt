@@ -1,0 +1,32 @@
+yaris worker is deployed as:
+
+    {{ include "yaris.fullname" . }}
+
+Point your application at it:
+
+    YARIS_WORKER_URL=http://{{ include "yaris.fullname" . }}.{{ .Release.Namespace }}.svc.cluster.local
+
+{{ if .Values.networkPolicy.enabled -}}
+The NetworkPolicy admits ingress ONLY from pods carrying these labels:
+
+{{ range $k, $v := .Values.callerSelector }}    {{ $k }}: {{ $v }}
+{{ end }}
+Your application pods must carry them or the connection is dropped. A
+NetworkPolicy denial is silent -- it looks like a timeout, not a refusal -- so
+check this first if calls hang. Set `callerSelector` to match the labels your
+application already uses.
+{{- else -}}
+NetworkPolicy is disabled. Any pod in the cluster can reach the worker.
+{{- end }}
+
+{{ if not .Values.authTokenSecret.name -}}
+No YARIS_AUTH_TOKEN is set, so /parse is unauthenticated and relies entirely on
+the NetworkPolicy. To require a bearer token, create a secret and set
+authTokenSecret.name.
+{{- end }}
+
+{{ if not .Values.runtimeClassName -}}
+No runtimeClassName is set, so the worker runs on the cluster's default
+runtime. Container escape via a kernel bug is unmitigated. See docs/PLATFORMS.md
+for the sandboxed runtime available on your platform.
+{{- end }}

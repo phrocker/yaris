@@ -1,0 +1,76 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: yaris-worker
+  labels:
+    app.kubernetes.io/name: yaris-worker
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: yaris-worker
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: yaris-worker
+    spec:
+      serviceAccountName: yaris-worker
+      automountServiceAccountToken: false
+
+      # To add the syscall/hypervisor boundary, set a runtimeClassName here.
+      # See docs/PLATFORMS.md for the name on each platform.
+      # runtimeClassName: kata-cc-isolation   # AKS
+      # runtimeClassName: gvisor              # GKE Standard, self-managed
+
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: worker
+          image: yaris-worker:latest
+          imagePullPolicy: IfNotPresent
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          env:
+            - name: PORT
+              value: "8080"
+            # Concurrency and child memory are derived from the container's
+            # own cgroup limits at startup. Override only with a reason.
+            - name: YARIS_TIMEOUT_SECONDS
+              value: "20"
+            # Optional shared secret. Without it the endpoint is open to
+            # anything the NetworkPolicy admits.
+            # - name: YARIS_AUTH_TOKEN
+            #   valueFrom:
+            #     secretKeyRef: {name: yaris-worker-auth, key: token}
+          ports:
+            - name: http
+              containerPort: 8080
+          livenessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          readinessProbe:
+            httpGet: {path: /health, port: http}
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          resources:
+            requests: {cpu: 200m, memory: 256Mi}
+            # The child's RLIMIT_AS is derived as a fraction of this limit, so
+            # it binds before the cgroup OOM killer does. Raising this without
+            # raising the request changes that math.
+            limits: {cpu: "1", memory: 1Gi}
+          volumeMounts:
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: tmp
+          emptyDir:
+            sizeLimit: 64Mi

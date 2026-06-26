@@ -1,0 +1,51 @@
+image:
+  repository: yaris-worker
+  tag: latest
+  pullPolicy: IfNotPresent
+
+replicaCount: 2
+port: 8080
+
+# Label selector identifying the application permitted to call the worker.
+# Nothing else can reach it.
+callerSelector:
+  app.kubernetes.io/name: yaris-app
+
+# Syscall or hypervisor isolation. Empty means the cluster default runtime,
+# which is the one gap called out in THREAT_MODEL.md. See docs/PLATFORMS.md
+# for the RuntimeClass name on each platform.
+runtimeClassName: ""
+
+# Optional shared-secret authentication on /parse. When empty the endpoint
+# relies entirely on the NetworkPolicy.
+authTokenSecret:
+  name: ""
+  key: token
+
+timeoutSeconds: 20
+
+networkPolicy:
+  enabled: true
+  # Label values used by the cluster's DNS pods.
+  dnsSelectorValues: [kube-dns, coredns]
+
+resources:
+  requests: {cpu: 200m, memory: 256Mi}
+  limits: {cpu: "1", memory: 1Gi}
+
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65532
+  runAsGroup: 65532
+  fsGroup: 65532
+  seccompProfile:
+    type: RuntimeDefault
+
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+nodeSelector: {}
+tolerations: []

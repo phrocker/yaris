@@ -1,0 +1,39 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "yaris"
+version = "0.1.0"
+description = "Run untrusted file parsing somewhere it cannot hurt you"
+readme = "README.md"
+requires-python = ">=3.10"
+license = {text = "Apache-2.0"}
+dependencies = ["httpx>=0.27"]
+
+[project.optional-dependencies]
+worker = ["uvicorn>=0.30"]
+pdf = ["pdfplumber>=0.11"]
+image = ["pillow>=11"]
+spreadsheet = ["openpyxl>=3.1", "xlrd>=2.0"]
+document = ["python-docx>=1.1", "python-pptx>=1.0"]
+# Every bundled parser. The test suite exercises all of them, so this is what
+# CI installs.
+parsers = [
+    "pdfplumber>=0.11",
+    "pillow>=11",
+    "openpyxl>=3.1",
+    "xlrd>=2.0",
+    "python-docx>=1.1",
+    "python-pptx>=1.0",
+]
+dev = ["pytest>=8", "ruff>=0.6"]
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100

@@ -1,0 +1,35 @@
+name: ci
+
+on:
+  push: {branches: [main]}
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python: ["3.10", "3.12"]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with: {python-version: "${{ matrix.python }}"}
+      # parsers, not just pdf: the suite imports openpyxl, docx and pptx.
+      - run: pip install -e ".[dev,parsers]"
+      - run: ruff check .
+      - run: pytest -q
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - run: helm lint deploy/chart
+      - run: helm template deploy/chart > /dev/null
+      - run: kubectl kustomize deploy/manifests > /dev/null
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t yaris-worker:ci worker/

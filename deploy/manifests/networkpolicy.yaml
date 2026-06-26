@@ -1,0 +1,44 @@
+# The layer that turns a parser compromise into a dead end.
+#
+# Ingress: only the application may call the worker.
+# Egress:  DNS only, and only to the cluster resolvers.
+#
+# Pinning DNS to the resolver pods matters. A rule that allows "any destination
+# on port 53" lets a compromised worker tunnel data to an attacker-controlled
+# pod listening on 53, which defeats the whole policy.
+#
+# Requires a CNI that enforces NetworkPolicy: Calico, Cilium, or the managed
+# equivalent. Without one this object is accepted and silently ignored --
+# verify enforcement rather than assuming it.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: yaris-worker
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: yaris-worker
+  policyTypes: [Ingress, Egress]
+
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: yaris-app
+      ports:
+        - {protocol: TCP, port: 8080}
+
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchExpressions:
+              - key: k8s-app
+                operator: In
+                # kube-dns on most distributions; coredns on some.
+                values: [kube-dns, coredns]
+      ports:
+        - {protocol: UDP, port: 53}
+        - {protocol: TCP, port: 53}

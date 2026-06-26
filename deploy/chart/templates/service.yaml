@@ -1,0 +1,13 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "yaris.fullname" . }}
+  labels: {{- include "yaris.labels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  selector: {{- include "yaris.selectorLabels" . | nindent 4 }}
+  ports:
+    - name: http
+      port: 80
+      targetPort: http
+      protocol: TCP
