@@ -1,17 +1,21 @@
-# The worker itself needs only uvicorn. Parser libraries are per-parser and
+# The worker itself needs only uvicorn. Parser libraries are per-parser, and
 # only the ones you enable need installing.
-uvicorn==0.35.0
+#
+# Pinned to the versions the test suite runs against. pdfplumber constrains
+# Pillow (>=12.2 at 0.11.10), so the two move together -- an older Pillow pin
+# here fails to resolve rather than degrading quietly.
+uvicorn==0.52.4
 
 # parsers/pdf.py
 pdfplumber==0.11.10
 
-# parsers/image.py
-pillow==11.3.0
+# parsers/image.py -- also pulled in by pdfplumber
+pillow==12.3.0
 
 # parsers/spreadsheet.py
 openpyxl==3.1.5
-xlrd==2.0.1
+xlrd==2.0.2
 
 # parsers/document.py
-python-docx==1.1.2
+python-docx==1.2.0
 python-pptx==1.0.2
