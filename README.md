@@ -1,4 +1,4 @@
-# yaris
+# YARIS ( Yet Another Resource Isolation Service )
 
 Parse untrusted files in an isolated worker, and control which tools are bound
 when a model reads the result.
