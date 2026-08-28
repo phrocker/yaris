@@ -62,9 +62,34 @@ not a worthwhile trade.
 
 ### What it does not address
 
-An injection whose objective is to change what the model says rather than what
-it does. Removing tools has no effect on manipulated advice displayed to the
+An injection whose objective is to change what the model *says* rather than
+what it does. Removing tools has no effect on manipulated advice shown to the
 user who uploaded the document.
+
+The typed bottleneck in the next section covers most of this, and the rest
+splits into two problems with different answers.
+
+**The prose channel is closed by `constrain`.** Where the pipeline is
+extraction followed by generation, the generating stage can be handed typed
+fields only. A `Decimal` or a date cannot carry an instruction, so there is no
+route for injected text to reach the context that writes the advice. Fields
+declared with `schema.text` are the exception, stay in `residual`, and belong
+in display positions rather than in a prompt.
+
+**Value manipulation is not closed by anything here.** The attacker still
+chooses the numbers, and a fabricated balance produces advice that is sincere
+and wrong. Typing discharges the channel, not the influence. The answer is to
+ground the output against data the application already trusts -- comparing an
+uploaded statement's figures against a linked account's, for instance, and
+surfacing the disagreement -- and that needs the application's own data, so it
+cannot live in this library.
+
+**Answering questions about the document cannot be closed at all.** If a user
+asks what an uploaded file says, a truthful answer conveys attacker-chosen
+content by construction. Suppressing it would be answering a different
+question. The mitigation is provenance shown to the reader: make clear which
+claims came from an upload and which came from a source you trust, so the
+person weighing the advice knows which is which.
 
 ## Extracting entities and storing them
 
